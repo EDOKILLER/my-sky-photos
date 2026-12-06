@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "My Sky Photos (Le mie foto del cielo)"
+abstract: "Plan, archive, calibrate, align, colour and plate-solve your own images from the MicroObservatory robotic telescopes (Harvard-Smithsonian Center for Astrophysics), with sums of several nights."
+authors:
+  - family-names: "Battistel"
+    given-names: "Edoardo"
+version: "1.4"
+date-released: "2026-12-06"
+license: BSD-3-Clause
+repository-code: "https://github.com/EDOKILLER/my-sky-photos"
+keywords:
+  - astronomy
+  - astrophotography
+  - MicroObservatory
+  - robotic telescopes
+  - FITS
+  - plate solving
+  - Gaia
+  - image stacking
