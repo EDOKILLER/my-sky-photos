@@ -1,0 +1,56 @@
+LE MIE FOTO DEL CIELO 1.0 – © 2026 Edoardo Battistel (licenza BSD-3)
+=====================================================================
+
+Le immagini chieste ai telescopi robotici MicroObservatory (Harvard & Smithsonian, osservatorio
+Whipple in Arizona): quale bersaglio chiedere stanotte, archivio ordinato, calibrazione, allineamento,
+colore e coordinate vere con le stelle Gaia.
+
+FILE
+  mie_foto.py               la finestra (libreria finestra_comune.py 1.1) e i comandi senza finestra
+  motore_foto.py            i calcoli (FITS letti e scritti senza astropy)
+  finestra_comune.py        libreria comune delle finestre, versione 1.1 (copia senza modifiche)
+  mie_foto.png / .ico       icona (crea_icona.py la rifà)
+  crea_eseguibile_ubuntu.sh autotest + eseguibile + menu e Scrivania
+
+COME SI USA
+  1. Scheda «Piano»: scegli la notte. La tabella dice quali bersagli sono alti nel cielo buio
+     dell'Arizona, per quante ore, quanto lontani dalla Luna, e quali impostazioni usare.
+  2. «Apri il modulo»: si apre la pagina di MicroObservatory nel browser.
+     Scegli campo, posa e filtro, scrivi la tua email e invia (a mano: il sito non permette le
+     richieste automatiche). Poi «Richiesta inviata» la segna nella scheda «Richieste».
+  3. Il giorno dopo arriva l'email con i collegamenti: scarica i FITS (vanno in Scaricati).
+     Consiglio: dall'elenco pubblico (pulsante «Elenco dark») scarica anche un dark
+     della stessa notte e dello stesso telescopio (Dark-B-… = Ben, Dark-C-… = Cecilia).
+  4. «Importa da Scaricati»: i FITS vengono copiati in ~/Scrivania/Astronomia/Mie_foto/
+     <Oggetto>/<data UT>/originali/ (i dark in Mie_foto/_dark/<telescopio>/). Gli originali in
+     Scaricati restano dove sono.
+  5. «Elabora la serie»: dark, pixel caldi, allineamento sulle stelle, somma per filtro, stelle
+     Gaia per le coordinate (WCS). Risultati in <Oggetto>/<data>/elaborate/<ora>UT_<telescopio>/:
+       <oggetto>_<data>_<telescopio>_red/green/blue/clear.fits   (calibrati, allineati, con WCS)
+       <oggetto>_<data>_<telescopio>_colori.png   (LRGB, nord in alto, est a sinistra, crediti)
+       riassunto.json
+     I FITS si aprono con FITS Lab per la rifinitura; la Galleria Celeste li mette in archivio.
+
+COMANDI SENZA FINESTRA
+  python3 mie_foto.py --autotest          prove (archivio temporaneo: non tocca i tuoi file)
+  python3 mie_foto.py --prova-rete        prova i servizi delle stelle Gaia e salva la cache
+  python3 mie_foto.py --importa [CARTELLA]
+  python3 mie_foto.py --elabora           elabora le serie nuove
+  python3 mie_foto.py --piano [GIORNI]    i bersagli migliori delle prossime notti
+
+COSE DA SAPERE (dalla prima prova vera, Rosetta del 6/12/2026, telescopio Ben)
+  - 650 × 500 pixel da 5,19″ (l'intestazione dice 5,0″): campo di 56′ × 43′. 12 bit.
+  - Le coordinate RA/DEC dell'intestazione sono quelle del bersaglio richiesto: il centro vero
+    dell'immagine era a 26′. Per questo serve la soluzione astrometrica.
+  - Nelle immagini MicroObservatory il nord è verso il basso del FITS: l'immagine a colori viene
+    girata da sola (nord in alto, est a sinistra).
+  - Fra un filtro e l'altro le pose sono spostate anche di 36 pixel: l'allineamento a «voti» sulle
+    stelle le rimette insieme con scarti di 0,1–0,2 pixel.
+  - Stelle Gaia: prima lo specchio VizieR di Harvard, poi l'archivio Gaia dell'ESA (37 s nella
+    prova del 6/12). Le stelle scaricate restano in ~/.cache/mie_foto.
+
+CONDIZIONI D'USO DI MICROOBSERVATORY
+  Servizio educativo gratuito. Niente richieste automatiche (robots.txt del sito: Disallow /):
+  il programma non invia e non scarica niente da MicroObservatory. Immagini pubblicate solo con
+  i crediti «MicroObservatory, Center for Astrophysics | Harvard & Smithsonian» (già scritti
+  sulle immagini a colori).
