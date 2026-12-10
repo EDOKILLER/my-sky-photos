@@ -33,10 +33,10 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-VERSIONE = "1.1"
+VERSIONE = "1.2"
 FIRMA = "© 2026 Edoardo Battistel"
 CREDITI = "Images: MicroObservatory, Center for Astrophysics | Harvard & Smithsonian"
-UA = "LeMieFoto/1.1 (personal hobby program; github.com/EDOKILLER)"
+UA = "LeMieFoto/1.2 (personal hobby program; github.com/EDOKILLER)"
 
 ARCHIVIO = Path.home() / "Scrivania" / "Astronomia" / "Mie_foto"
 CACHE = Path.home() / ".cache" / "mie_foto"
@@ -44,6 +44,9 @@ SCARICATI = Path.home() / "Scaricati"
 MODULO = "https://mo-www.cfa.harvard.edu/cgi-bin/OWN/Own.pl"
 IMPOSTAZIONI_OGGETTO = "https://mo-www.cfa.harvard.edu/cgi-bin/OWN/Settings.pl?id={id}"
 ELENCO_PUBBLICO = "https://waps.cfa.harvard.edu/microobservatory/MOImageDirectory/ImageDirectory.php"
+# 1.2: l'elenco filtrato sui soli dark (nell'elenco i dark hanno come oggetto «Dark-B-»/«Dark-C-»: filtrando
+# sull'oggetto, es. «Rosette Nebula», non compaiono)
+ELENCO_DARK = ELENCO_PUBBLICO + "?SortBy=Date&SortPos=DESC&SearchFor=Darks&Type=Object&SortRange=30"
 
 # Osservatorio Whipple, Amado (Arizona): dove stanno i telescopi Ben e Cecilia
 LAT, LON, QUOTA = 31.68, -110.88, 1268.0
@@ -130,9 +133,17 @@ NOTE_IT = [
     ("I telescopi", "Ben e Cecilia sono riflettori Maksutov-Newton da 15 cm f/3,6 all'osservatorio Whipple "
      "(Amado, Arizona, 1268 m). Il campo «Normal» è di circa 56′ × 43′ (650 × 500 pixel da 5,2″), quello «Wide» "
      "usa il cercatore. Le immagini hanno 12 bit (0–4095). Le pose RGB si fanno una dopo l'altra, a circa 3 minuti."),
-    ("Dark", "MicroObservatory fa ogni notte pose al buio (Dark-B-… per Ben, Dark-C-… per Cecilia, 60 s) che stanno "
-     "nell'elenco pubblico delle immagini recenti (4 settimane). Scaricane una della stessa notte e dello stesso "
-     "telescopio insieme alle tue: il programma la mette in Mie_foto/_dark e la usa da sola."),
+    ("Dark", "MicroObservatory fa ogni notte pose al buio (Dark-B-… per Ben verso le 07:00 UT, Dark-C-… per Cecilia, "
+     "60 s) che stanno nell'elenco pubblico delle immagini recenti (4 settimane). Nell'elenco il loro «oggetto» è "
+     "«Dark-B-» o «Dark-C-»: se filtri sull'oggetto (es. Rosette Nebula) non compaiono. Usa il collegamento «Scarica "
+     "i dark» o, nella pagina, la tendina «Sort by Object» → «All Darks». Scarica quello della stessa notte e dello "
+     "stesso telescopio insieme alle tue foto: il programma lo mette in Mie_foto/_dark e lo usa da solo (se manca, "
+     "prende il dark dello stesso telescopio più vicino, fino a 4 giorni)."),
+    ("Somma di più notti", "Con «Somma le notti» le serie dello stesso oggetto prese in notti diverse vengono "
+     "allineate sulle stelle, portate alla stessa luminosità (stelle in comune) e sommate filtro per filtro: il "
+     "rumore scende circa come 1/√(numero di notti). Nell'elenco pubblico molti bersagli (per esempio la Rosetta, "
+     "presa da Ben quasi ogni notte alle 09 UT) hanno serie di molte notti. Risultato in "
+     "<Oggetto>/somme/<prima data>_<ultima data>_<n>notti/."),
 ]
 
 
@@ -982,6 +993,149 @@ def elabora_serie(g, archivio=ARCHIVIO, avvisa=print, rete=True, usa_dark=True, 
     return riassunto
 
 
+# =========================================================================== somma di più notti (1.2)
+def serie_dello_stesso_oggetto(gruppi, nome):
+    return [g for g in gruppi if nome_oggetto(g[0]) == nome]
+
+
+def leggi_riassunto(g, archivio=ARCHIVIO):
+    p = cartella_serie(g, archivio) / "riassunto.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _filtro_da_file(nome):
+    return nome.rsplit("_", 1)[-1].replace(".fits", "")
+
+
+def somma_notti(gruppi, archivio=ARCHIVIO, avvisa=print, rete=True, usa_dark=True, astrometria=True, fermo=None):
+    """Somma le serie (già elaborate o no) dello stesso oggetto prese in notti diverse.
+    Allineamento sulle stelle della posa di riferimento di ogni notte (Clear se c'è), luminosità riportata a quella
+    della notte di riferimento con le stelle in comune, media pesata (mediana da 3 notti in su)."""
+    archivio = Path(archivio)
+    gruppi = sorted(gruppi, key=lambda g: g[0]["ut"])
+    if len(gruppi) < 2:
+        raise ValueError("servono almeno due notti dello stesso oggetto")
+    nome = nome_oggetto(gruppi[0][0])
+    riassunti = []
+    for g in gruppi:
+        if fermo is not None and fermo.is_set():
+            raise RuntimeError("fermato")
+        r = leggi_riassunto(g, archivio)
+        if r is None:
+            avvisa(f"la serie del {g[0]['ut']:%d/%m} non è ancora elaborata: la elaboro prima")
+            r = elabora_serie(g, archivio, avvisa, rete=rete, usa_dark=usa_dark, astrometria=astrometria, fermo=fermo)
+        riassunti.append((g, r))
+    notti = []
+    for g, r in riassunti:
+        immagini = {}
+        for f in r["file"]:
+            if f.endswith(".fits"):
+                _, a = leggi_fits(archivio / f)
+                a = np.where(a == 0, np.nan, a)          # 0 = bordo senza dati (scritto così da elabora_serie)
+                immagini[_filtro_da_file(f)] = a
+        if not immagini:
+            continue
+        chiave = "clear" if "clear" in immagini else sorted(immagini)[0]
+        st = stelle(np.nan_to_num(immagini[chiave]), 300)
+        notti.append(dict(g=g, r=r, immagini=immagini, chiave=chiave, stelle=st))
+    if len(notti) < 2:
+        raise ValueError("meno di due notti con immagini elaborate")
+    # riferimento: la notte con astrometria e più stelle
+    rif = max(notti, key=lambda n: (bool(n["r"].get("wcs")), len(n["stelle"][0])))
+    forma = rif["immagini"][rif["chiave"]].shape
+    filtri = sorted(set.intersection(*[set(n["immagini"]) for n in notti]), key=lambda f: ORDINE_FILTRI.get(f, 9))
+    if not filtri:
+        filtri = sorted(rif["immagini"], key=lambda f: ORDINE_FILTRI.get(f, 9))
+    usate = []
+    for n in notti:
+        if n is rif:
+            n["M"], n["scala"], n["comuni"], n["scarto"] = np.array([[1.0, 0], [0, 1.0], [0, 0]]), 1.0, len(n["stelle"][0]), 0.0
+        else:
+            a = allinea(rif["stelle"], n["stelle"])
+            if a is None:
+                avvisa(f"  notte del {n['g'][0]['ut']:%d/%m}: allineamento NON riuscito (campo diverso?): esclusa")
+                continue
+            n["M"], n["comuni"], n["scarto"] = a
+            # luminosità: rapporto dei flussi delle stelle in comune (trasparenza diversa da una notte all'altra)
+            P = np.c_[rif["stelle"][0], rif["stelle"][1], np.ones(len(rif["stelle"][0]))] @ n["M"]
+            d, ii = cKDTree(np.c_[n["stelle"][0], n["stelle"][1]]).query(P)
+            k = d < 1.5
+            rapporti = rif["stelle"][2][k] / np.maximum(n["stelle"][2][ii[k]], 1e-6)
+            n["scala"] = float(np.median(rapporti)) if k.sum() >= 5 else 1.0
+        usate.append(n)
+        avvisa(f"  notte del {n['g'][0]['ut']:%d/%m} ({n['g'][0]['telescopio']}): spostamento "
+               f"{n['M'][2, 0]:+.1f}, {n['M'][2, 1]:+.1f} px, {n['comuni']} stelle in comune, luminosità ×{n['scala']:.2f}")
+    if len(usate) < 2:
+        raise ValueError("si allinea una notte sola: niente da sommare")
+    somme, rumori = {}, {}
+    for f in filtri:
+        pila, pesi = [], []
+        for n in usate:
+            if f not in n["immagini"]:
+                continue
+            a = n["immagini"][f]
+            a = a - np.nanmedian(a)
+            b = a.copy() if n is rif else ricampiona(np.nan_to_num(a, nan=np.nan), n["M"], forma)
+            b = b * n["scala"]
+            s = rumore(b[np.isfinite(b)]) if np.isfinite(b).any() else 1.0
+            pila.append(b)
+            pesi.append(1.0 / max(s, 1e-3) ** 2)
+        pila = np.array(pila)
+        pesi = np.array(pesi)[:, None, None]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            if len(pila) >= 3:
+                somme[f] = np.nanmedian(pila, axis=0)
+            else:
+                ok = np.isfinite(pila)
+                somme[f] = np.where(ok.any(axis=0), np.nansum(np.where(ok, pila, 0) * pesi, axis=0)
+                                    / np.maximum((ok * pesi).sum(axis=0), 1e-12), np.nan)
+            valido = np.isfinite(pila).sum(axis=0) >= max(1, len(pila) // 2 + (len(pila) % 2))
+        somme[f] = np.where(valido, somme[f], np.nan)
+        rumori[f] = rumore(somme[f][np.isfinite(somme[f])])
+    w = rif["r"].get("wcs")
+    d1, d2 = usate[0]["g"][0]["ut"], usate[-1]["g"][0]["ut"]
+    uscita = archivio / nome_cartella(nome) / "somme" / f"{d1:%Y-%m-%d}_{d2:%Y-%m-%d}_{len(usate)}notti"
+    uscita.mkdir(parents=True, exist_ok=True)
+    base = f"{nome_cartella(nome)}_{d1:%Y%m%d}-{d2:%Y%m%d}_{len(usate)}notti"
+    telescopi = sorted({n["g"][0]["telescopio"] for n in usate})
+    scritti = []
+    for f, im in somme.items():
+        voci = [("OBJECT", nome), ("TELESCOP", "+".join(telescopi)), ("FILTER", f.capitalize()),
+                ("NNIGHTS", len(usate), "nights combined"), ("DATE-BEG", d1.strftime("%Y-%m-%dT%H:%M:%S")),
+                ("DATE-END", d2.strftime("%Y-%m-%dT%H:%M:%S")), ("BUNIT", "counts (reference night)"),
+                ("CREATOR", f"Le mie foto {VERSIONE}"), ("AUTHOR", FIRMA), ("CREDIT", "MicroObservatory, CfA")]
+        voci += wcs_intestazione(w)
+        storia = ["Sum of nights: " + "; ".join(f"{n['g'][0]['ut']:%Y-%m-%d} {n['g'][0]['telescopio']} x{n['scala']:.3f}"
+                                               for n in usate)]
+        p = scrivi_fits(uscita / f"{base}_{f}.fits", np.nan_to_num(im, nan=0.0).astype(np.float32), voci, storia)
+        scritti.append(str(p))
+    titolo = (f"{nome} – MicroObservatory {'+'.join(telescopi)}, {len(usate)} nights "
+              f"({d1:%Y-%m-%d} – {d2:%Y-%m-%d}), {{filtri}}")
+    scritti += crea_immagini(somme, w, nome, usate[0]["g"], uscita, base, avvisa, titolo=titolo)
+    # rumore di una notte sola (riferimento) per confronto
+    singolo = {f: rumore((rif["immagini"][f] - np.nanmedian(rif["immagini"][f]))[np.isfinite(rif["immagini"][f])])
+               for f in somme if f in rif["immagini"]}
+    riassunto = dict(
+        versione=VERSIONE, oggetto=nome, data=f"{d1:%Y-%m-%d} – {d2:%Y-%m-%d}", telescopio="+".join(telescopi),
+        somma=True, notti=len(usate), filtri=list(somme), wcs=w,
+        rumore=rumori, rumore_una_notte=singolo,
+        pose=[dict(file=f"notte del {n['g'][0]['ut']:%d/%m/%Y}", filtro=" ".join(sorted(n["immagini"])),
+                   ut=n["g"][0]["ut"].strftime("%H:%M:%S"), posa=sum(i["posa"] for i in n["g"]),
+                   dark="", stelle=len(n["stelle"][0]), fwhm=float("nan"),
+                   spostamento=(float(n["M"][2, 0]), float(n["M"][2, 1])), comuni=n["comuni"],
+                   scarto=n["scarto"], usata=True, meteo=None) for n in usate],
+        file=[os.path.relpath(s, archivio) for s in scritti], quando=dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
+    (uscita / "riassunto.json").write_text(json.dumps(riassunto, ensure_ascii=False, indent=1), encoding="utf-8")
+    meglio = ", ".join(f"{f} {singolo[f] / max(rumori[f], 1e-9):.2f}×" for f in rumori if f in singolo)
+    avvisa(f"somma di {len(usate)} notti: rumore più basso di {meglio} rispetto a una notte – {len(scritti)} file in "
+           f"{uscita.relative_to(archivio)}")
+    return riassunto
+
+
 # =========================================================================== immagini
 def _carattere_pil(dimensione):
     from PIL import ImageFont
@@ -1039,7 +1193,7 @@ def _stira(c, valido, nero=None, bianco=None, forza=12.0):
     return np.arcsinh(n * forza) / np.arcsinh(forza)
 
 
-def crea_immagini(somme, w, nome, g, uscita, base, avvisa=print):
+def crea_immagini(somme, w, nome, g, uscita, base, avvisa=print, titolo=None):
     from PIL import Image, ImageDraw
     scritti = []
     rgb_ok = all(f in somme for f in ("red", "green", "blue"))
@@ -1095,7 +1249,8 @@ def crea_immagini(somme, w, nome, g, uscita, base, avvisa=print):
     car = _carattere_pil(max(14, pil.height // 42))
     piccolo = _carattere_pil(max(11, pil.height // 60))
     t = g[0]["ut"]
-    riga1 = f"{nome} – MicroObservatory {g[0]['telescopio']}, {t:%Y-%m-%d} UT, {titolo_filtri}"
+    riga1 = titolo.replace("{filtri}", titolo_filtri) if titolo else \
+        f"{nome} – MicroObservatory {g[0]['telescopio']}, {t:%Y-%m-%d} UT, {titolo_filtri}"
     d.text((10, 8), riga1, font=car, fill=(235, 235, 235))
     d.text((10, pil.height - 2 * piccolo.size - 12), CREDITI, font=piccolo, fill=(200, 200, 200))
     d.text((10, pil.height - piccolo.size - 8), FIRMA, font=piccolo, fill=(200, 200, 200))
@@ -1347,7 +1502,8 @@ def campo_finto(seme=1, n=260, spostamento=(0.0, 0.0), forma=(500, 650), fondo=2
     return np.clip(np.round(a), 0, 4095), (x, y, f)
 
 
-def crea_serie_finta(cartella, oggetto="Crab Nebula", ra=83.633, dec=22.015, quando=None, telescopio="Cecilia"):
+def crea_serie_finta(cartella, oggetto="Crab Nebula", ra=83.633, dec=22.015, quando=None, telescopio="Cecilia",
+                     puntamento=(0.0, 0.0), seme=10):
     """Scrive 4 pose RGB+L e un dark come quelli di MicroObservatory (per l'autotest della finestra) e salva
     il catalogo «Gaia» finto delle stesse stelle nella cache. Restituisce la lista dei file."""
     cartella = Path(cartella)
@@ -1357,7 +1513,8 @@ def crea_serie_finta(cartella, oggetto="Crab Nebula", ra=83.633, dec=22.015, qua
     spost = {"Red": (-2.5, 36.4), "Green": (-1.2, -5.3), "Blue": (-1.1, 2.2), "Clear": (0.0, 0.0)}
     livello = {"Red": 0.5, "Green": 0.4, "Blue": 0.25, "Clear": 1.0}
     for k, (f, s) in enumerate(spost.items()):
-        a, (x, y, fl) = campo_finto(10 + k, spostamento=s, livello=livello[f])
+        a, (x, y, fl) = campo_finto(seme + k, spostamento=(s[0] + puntamento[0], s[1] + puntamento[1]),
+                                    livello=livello[f])
         t = quando + dt.timedelta(minutes=3 * k)
         nome = f"{oggetto.replace(' ', '')[:12]}{t:%y%m%d%H%M%S}.FITS"
         voci = [("OBJECT", oggetto[:12]), ("FILTER", f), ("TELESCOP", telescopio), ("EXPTIME", 60.0),

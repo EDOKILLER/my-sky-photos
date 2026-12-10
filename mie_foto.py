@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Le mie foto del cielo 1.1 – le immagini fatte apposta per me dai telescopi MicroObservatory
+Le mie foto del cielo 1.2 – le immagini fatte apposta per me dai telescopi MicroObservatory
 © 2026 Edoardo Battistel · licenza BSD-3
 
 Finestra costruita con la libreria comune finestra_comune.py 1.1.
@@ -114,11 +114,15 @@ class Programma:
         self.b_nuove = r4.pulsante("Elabora le nuove", self.elabora_nuove)
         self.b_ferma = r4.pulsante("Ferma", self.ferma)
         col.aggiungi(r4)
+        r5 = fc.RigaPulsanti(i)
+        self.b_somma = r5.pulsante("Somma le notti", self.somma)
+        col.aggiungi(r5)
         self.suggerimento = col.aggiungi(fc.Suggerimento(i))
         # collegamenti cliccabili: dove scaricare i FITS (una riga ciascuno: niente Etichetta affiancate)
         self.collegamenti = []
         for testo, url in (("Scarica i FITS: elenco pubblico delle immagini (4 settimane, dark compresi)",
                             mf.ELENCO_PUBBLICO),
+                           ("Scarica i dark di Ben e Cecilia (ultimi 30 giorni)", mf.ELENCO_DARK),
                            ("Chiedi una foto: modulo di MicroObservatory", mf.MODULO)):
             c = col.aggiungi(self._collegamento(i, testo, url))
             self.collegamenti.append(c)
@@ -193,6 +197,7 @@ class Programma:
             note.aggiungi(fc.Etichetta(note.interno, testo), pady=(0, 6))
         note.aggiungi(fc.Etichetta(note.interno, "Collegamenti", style="Titolo.TLabel"), pady=(8, 2))
         for testo, url in (("Elenco pubblico delle immagini recenti (dove scaricare i FITS e i dark)", mf.ELENCO_PUBBLICO),
+                           ("Solo i dark (Dark-B = Ben, Dark-C = Cecilia), ultimi 30 giorni", mf.ELENCO_DARK),
                            ("Modulo per chiedere una foto", mf.MODULO),
                            ("Programma Observing With NASA (MicroObservatory)", "https://mo-www.cfa.harvard.edu/OWN/")):
             note.aggiungi(self._collegamento(note.interno, testo, url), pady=(0, 4))
@@ -202,7 +207,7 @@ class Programma:
         b = f.barra
         b.pulsante("Cartella delle foto", self.apri_cartella)
         b.pulsante("Modulo", lambda: self.apri_indirizzo(mf.MODULO))
-        b.pulsante("Elenco dark", lambda: self.apri_indirizzo(mf.ELENCO_PUBBLICO))
+        b.pulsante("Elenco dark", lambda: self.apri_indirizzo(mf.ELENCO_DARK))
         b.pulsante("Esci", f.chiudi)
         self._mostra_archivio()
 
@@ -335,6 +340,11 @@ class Programma:
                                          f"{fw:.1f} px".replace(".", ",") if fw == fw and fw is not None else "–", spt])
             w = riassunto.get("wcs")
             testo = f"Elaborata il {riassunto.get('quando', '')}. "
+            if riassunto.get("somma"):
+                r1, rn = riassunto.get("rumore_una_notte", {}), riassunto.get("rumore", {})
+                meglio = ", ".join(f"{f} {r1[f] / max(rn[f], 1e-9):.2f}×".replace(".", ",") for f in rn if f in r1)
+                testo = (f"Somma di {riassunto['notti']} notti ({riassunto['data']}), elaborata il "
+                         f"{riassunto.get('quando', '')}. Rumore più basso rispetto a una notte: {meglio}. ")
             testo += (f"Coordinate: {w['stelle']} stelle Gaia, scarto {w['scarto_arcsec']:.1f}″, scala {w['scala']:.2f}″/pixel; "
                       f"il centro vero è a {w['distanza_dal_bersaglio_arcmin']:.0f}′ dalle coordinate del bersaglio."
                       if w else "Senza coordinate (astrometria non fatta o non riuscita).")
@@ -429,8 +439,39 @@ class Programma:
         self.lavoro_elabora = self.fc.Lavoro(self.f, lavoro, al_termine=fine,
                                              al_errore=lambda t: self._errore("Elaborazione non riuscita", t),
                                              al_messaggio=self.avvisa,
-                                             pulsanti=[self.b_elabora, self.b_nuove, self.b_importa, self.b_importa_da])
+                                             pulsanti=[self.b_elabora, self.b_nuove, self.b_importa, self.b_importa_da,
+                                                       self.b_somma])
         self.schede.select(self.schede.tabs()[-1])           # si vede il registro mentre lavora
+
+    # ------------------------------------------------------------------ somma di più notti (1.2)
+    def somma(self, al_termine=None):
+        if self.scelta is None:
+            self.f.messaggio("Somma le notti", "Non c'è nessuna serie: importa prima i FITS.")
+            return
+        if self.occupato():
+            return
+        nome = mf.nome_oggetto(self.scelta[0])
+        gruppi = mf.serie_dello_stesso_oggetto(self.gruppi, nome)
+        if len(gruppi) < 2:
+            self.f.messaggio("Somma le notti", f"Nell'archivio c'è una sola serie di {nome}. Scarica dall'elenco pubblico "
+                                               "le pose di altre notti (con i loro dark) e importale.")
+            return
+        archivio, rete = self.archivio, self.rete
+        dark, astro = self.s_dark.get(), self.s_astro.get()
+        self.avvisa(f"sommo {len(gruppi)} notti di {nome}…")
+
+        def fine(r):
+            self._mostra_riassunto(r)
+            self.schede.select(self.schede.tabs()[0])
+            self.avvisa(f"somma di {r['notti']} notti di {r['oggetto']} pronta")
+            if al_termine:
+                al_termine(r)
+        self.lavoro_elabora = self.fc.Lavoro(
+            self.f, lambda avvisa, fermo: mf.somma_notti(gruppi, archivio, avvisa, rete=rete, usa_dark=dark,
+                                                         astrometria=astro, fermo=fermo),
+            al_termine=fine, al_errore=lambda t: self._errore("Somma non riuscita", t), al_messaggio=self.avvisa,
+            pulsanti=[self.b_elabora, self.b_nuove, self.b_importa, self.b_importa_da, self.b_somma])
+        self.schede.select(self.schede.tabs()[-1])
 
     def ferma(self):
         if self.lavoro_elabora is not None and self.lavoro_elabora.attivo:
@@ -616,6 +657,8 @@ def autotest(scala=None):
     archivio, scaricati = temp / "Mie_foto", temp / "Scaricati"
     mf.CACHE = temp / "cache"
     mf.crea_serie_finta(scaricati)
+    mf.crea_serie_finta(scaricati, quando=dt.datetime(2026, 12, 6, 7, 30, tzinfo=dt.timezone.utc),
+                        puntamento=(14.0, -9.0), seme=30)                 # seconda notte (1.2: somma delle notti)
     veri = sorted(PROVE_VERE.glob("*.FITS")) if PROVE_VERE.is_dir() else []
     for p in veri:
         shutil.copy2(p, scaricati / p.name)
@@ -644,7 +687,7 @@ def autotest(scala=None):
     p.importa([str(scaricati)], al_termine=lambda e: fatto.setdefault("i", e))
     attendi(lambda: "i" in fatto and not p.lavoro_carica.attivo, 60, "importazione")
     e = fatto.get("i", {"nuovi": [], "gia": [], "scartati": []})
-    attesi = 5 + len(veri)
+    attesi = 10 + len(veri)
     esiti.append(("importazione", len(e["nuovi"]) == attesi and not e["scartati"],
                   f"{len(e['nuovi'])}/{attesi} file, {len(p.gruppi)} serie"))
     p.importa([str(scaricati)], al_termine=lambda e: fatto.setdefault("i2", e))
@@ -671,6 +714,19 @@ def autotest(scala=None):
     for k in range(len(p.gruppi)):
         p.seleziona(k)
         fc.aspetta(r, 0.3)
+    k_crab = next(k for k, g in enumerate(p.gruppi) if mf.nome_oggetto(g[0]) == "Crab Nebula")
+    p.seleziona(k_crab)
+    p.somma(al_termine=lambda r: fatto.setdefault("s", r))
+    attendi(lambda: "s" in fatto or p.errori, 300, "somma delle notti")
+    rs = fatto.get("s")
+    if rs:
+        guadagno = min(rs["rumore_una_notte"][f] / max(rs["rumore"][f], 1e-9) for f in rs["rumore"])
+        esiti.append(("somma di 2 notti", rs["notti"] == 2 and len([x for x in rs["file"] if x.endswith(".fits")]) == 4
+                      and any(x.endswith(".png") for x in rs["file"]) and guadagno > 1.15,
+                      f"rumore più basso di {guadagno:.2f}× (atteso ~1,4×)"))
+    else:
+        esiti.append(("somma di 2 notti", False, "nessun risultato"))
+    fc.aspetta(r, 0.6)
     esiti.append(("foto disegnata", p.g_foto.disegnato_a is not None or not p.g_foto.visibile(), ""))
     # piano: tutte le notti, scelta di un oggetto, modulo e richiesta
     for e_notte, _ in notti():
@@ -688,6 +744,9 @@ def autotest(scala=None):
     p.collegamenti[0].event_generate("<Button-1>") if not hasattr(p.collegamenti[0], "opz") else p.apri_indirizzo(p.collegamenti[0].url)
     fc.aspetta(r, 0.2)
     esiti.append(("collegamento all'elenco pubblico", bool(p.aperti) and p.aperti[-1] == mf.ELENCO_PUBBLICO, ""))
+    p.collegamenti[1].event_generate("<Button-1>") if not hasattr(p.collegamenti[1], "opz") else p.apri_indirizzo(p.collegamenti[1].url)
+    fc.aspetta(r, 0.2)
+    esiti.append(("collegamento ai dark", bool(p.aperti) and p.aperti[-1] == mf.ELENCO_DARK, p.aperti[-1] if p.aperti else ""))
     esiti.append(("richiesta segnata", len(mf.leggi_richieste(archivio)) == 1 and len(p.tab_ric.righe()) == 1, ""))
     print("--- 3. Controllo della finestra (libreria comune)")
     p.schede.select(p.schede.tabs()[0])

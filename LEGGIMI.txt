@@ -1,9 +1,17 @@
-LE MIE FOTO DEL CIELO 1.1 – © 2026 Edoardo Battistel (licenza BSD-3)
+LE MIE FOTO DEL CIELO 1.2 – © 2026 Edoardo Battistel (licenza BSD-3)
 =====================================================================
 
 Le immagini chieste ai telescopi robotici MicroObservatory (Harvard & Smithsonian, osservatorio
 Whipple in Arizona): quale bersaglio chiedere stanotte, archivio ordinato, calibrazione, allineamento,
 colore e coordinate vere con le stelle Gaia.
+
+NOVITÀ 1.2 (6/12/2026)
+  - «Somma le notti»: le serie dello stesso oggetto prese in notti diverse vengono allineate sulle
+    stelle, portate alla stessa luminosità e sommate filtro per filtro (rumore ~1/√notti; nella prova
+    con 2 notti 1,4× più basso). Risultato in <Oggetto>/somme/<prima>_<ultima>_<n>notti/.
+  - Collegamento «Scarica i dark di Ben e Cecilia»: l'elenco pubblico filtrato sui soli dark.
+    (Nell'elenco l'«oggetto» dei dark è «Dark-B-»/«Dark-C-»: filtrando su «Rosette Nebula» non
+    compaiono.) Anche il pulsante «Elenco dark» in basso ora apre quella pagina.
 
 NOVITÀ 1.1 (6/12/2026)
   Collegamenti cliccabili nella colonna a sinistra (e nella scheda «Note»): l'elenco pubblico delle
