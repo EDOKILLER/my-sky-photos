@@ -33,10 +33,10 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-VERSIONE = "1.3"
+VERSIONE = "1.4"
 FIRMA = "© 2026 Edoardo Battistel"
 CREDITI = "Images: MicroObservatory, Center for Astrophysics | Harvard & Smithsonian"
-UA = "LeMieFoto/1.3 (personal hobby program; github.com/EDOKILLER)"
+UA = "LeMieFoto/1.4 (personal hobby program; github.com/EDOKILLER)"
 
 ARCHIVIO = Path.home() / "Scrivania" / "Astronomia" / "Mie_foto"
 CACHE = Path.home() / ".cache" / "mie_foto"
@@ -320,6 +320,45 @@ def _num(v):
 def nome_cartella(testo):
     t = re.sub(r"[^\w\- ]", "", str(testo), flags=re.UNICODE).strip()
     return re.sub(r"\s+", "_", t) or "Senza_nome"
+
+
+def _normale(t):
+    return re.sub(r"[^a-z0-9]", "", str(t).lower())
+
+
+def _messier(t):
+    """Numero di Messier in un nome («Crab Nebula M1», «M-51», «Messier 33», «(M 42)»), o None."""
+    m = re.search(r"(?:\bmessier\s*|\bm[-\s]?)(\d{1,3})\b", str(t).lower())
+    return int(m.group(1)) if m else None
+
+
+def bersaglio_di(nome):
+    """Il bersaglio del modulo che corrisponde a un nome dell'elenco pubblico (anche «Crab Nebula M1»,
+    «Spiral Galaxy M33», «Whirlpool Galaxy M-51»): serve a mostrare il nome italiano. None se non c'è."""
+    b = bersaglio(nome)
+    if b:
+        return b
+    n = _normale(nome)
+    alias = {"cygnusx1": "MW12"}
+    if n in alias:
+        return bersaglio(alias[n])
+    for x in BERSAGLI:
+        s = _normale(x[1])
+        if len(s) >= 5 and len(n) >= 5 and (n.startswith(s) or s.startswith(n)):
+            return x
+        if any(c.isdigit() for c in s) and s.startswith("ngc") and s in n:     # «Edge-on Galaxy NGC 891»
+            return x
+    num = _messier(nome)
+    if num is not None:
+        for x in BERSAGLI:
+            if _messier(x[1]) == num or _messier(x[2]) == num:
+                return x
+    return None
+
+
+def nome_italiano(nome):
+    b = bersaglio_di(nome)
+    return b[2] if b else str(nome)
 
 
 def nome_oggetto(info):
@@ -1782,6 +1821,14 @@ def autotest_motore(stampa=print):
              ("Red", "Green", "Blue", "Clear")]
     e = etichetta_serie(finta)
     prova("etichetta della serie corta", len(e) <= 34, f"«{e}» ({len(e)})")
+    # 9. nomi dell'elenco pubblico → nome italiano (1.4)
+    casi = {"Crab Nebula M1": "Nebulosa del Granchio (M 1)", "Spiral Galaxy M33": "Galassia del Triangolo (M 33)",
+            "Whirlpool Galaxy M-51": "Galassia Vortice (M 51)", "Pleiades": "Pleiadi (M 45)",
+            "Rosette Nebul": "Nebulosa Rosetta", "HATP-32": "HATP-32", "SS Cyg": "SS Cygni",
+            "Edge-on Galaxy NGC 891": "NGC 891 (di taglio)", "Cygnus X-1": "Cygnus X-1 (buco nero)",
+            "NGC 5457 M101": "Galassia Girandola (M 101)"}
+    sbagliati = [f"{k} → {nome_italiano(k)}" for k, v in casi.items() if nome_italiano(k) != v]
+    prova("nomi italiani degli oggetti dell'elenco", not sbagliati, "; ".join(sbagliati))
     riuscite = sum(prove)
     stampa(f"  calcoli: {riuscite}/{len(prove)}")
     return riuscite, len(prove)

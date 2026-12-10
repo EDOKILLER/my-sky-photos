@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Le mie foto del cielo 1.3 – le immagini fatte apposta per me dai telescopi MicroObservatory
+Le mie foto del cielo 1.4 – le immagini fatte apposta per me dai telescopi MicroObservatory
 © 2026 Edoardo Battistel · licenza BSD-3
 
 Finestra costruita con la libreria comune finestra_comune.py 1.1.
@@ -32,6 +32,7 @@ VERSIONE = mf.VERSIONE
 NOME = "Le mie foto del cielo"
 BASE = dict(archivio=str(mf.ARCHIVIO), sorgente=str(mf.SCARICATI), dark=True, astrometria=True, contrasto="normale")
 PROVE_VERE = Path.home() / "Claude" / "Astropy" / "prove_mie_foto"
+TUTTI = "Tutti gli oggetti"
 
 
 def notti(oggi=None, n=7):
@@ -63,6 +64,8 @@ class Programma:
         self.pose = []
         self.gruppi = []
         self.etichette = {}           # etichetta della tendina → indice in self.gruppi
+        self.oggetti = {}             # 1.4: etichetta della tendina «Oggetto» → nome dell'oggetto (None = tutti)
+        self.filtro_oggetto = None
         self.scelta = None            # serie scelta (lista di info)
         self.riassunto = None
         self.righe_piano = []
@@ -98,7 +101,9 @@ class Programma:
         self.b_importa_da = r2.pulsante("Importa da…", self.importa_da)
         self.b_archivio = r2.pulsante("Archivio…", self.scegli_archivio)
         col.aggiungi(r2)
-        self.t_serie = col.aggiungi(fc.RigaTendina(i, "Serie (oggetto, data, telescopio, filtri)", ["(nessuna serie)"],
+        # 1.4: prima si sceglie l'oggetto, poi la serie (con tanti oggetti l'elenco unico era scomodo)
+        self.t_oggetto = col.aggiungi(fc.RigaTendina(i, "Oggetto", [TUTTI], larga=True, comando=self._scelta_oggetto))
+        self.t_serie = col.aggiungi(fc.RigaTendina(i, "Serie (data, telescopio, filtri)", ["(nessuna serie)"],
                                                    larga=True, comando=self._scelta_serie))
         self.info_serie = col.aggiungi(fc.Etichetta(i, ""))
         self.s_dark = col.aggiungi(fc.Spunta(i, "Togli il dark (posa al buio dello stesso telescopio)",
@@ -281,20 +286,32 @@ class Programma:
 
     def _caricato(self, valore, scegli=None):
         self.pose, self.gruppi = valore
-        self.etichette = {}
-        for k, g in enumerate(self.gruppi):
-            e = mf.etichetta_serie(g)
-            if e in self.etichette:                 # stessa etichetta (raro): si aggiunge l'ora
-                e = f"{e[:28]} {g[0]['ut']:%H%M}"
-            self.etichette[e] = k
-        valori = list(self.etichette) or ["(nessuna serie)"]
-        self.t_serie.imposta_valori(valori)
+        # tendina degli oggetti: «Tutti gli oggetti (n)» + un oggetto per riga, col nome italiano e quante serie
+        conta = {}
+        for g in self.gruppi:
+            conta[mf.nome_oggetto(g[0])] = conta.get(mf.nome_oggetto(g[0]), 0) + 1
+        self.oggetti = {f"{TUTTI} ({len(self.gruppi)})": None}
+        for nome in sorted(conta, key=lambda n: mf.nome_italiano(n).lower()):
+            coda = f" · {conta[nome]}"
+            testa = mf.nome_italiano(nome)
+            if len(testa) + len(coda) > 34:
+                testa = testa[:34 - len(coda) - 1] + "…"
+            self.oggetti[testa + coda] = nome
+        self.t_oggetto.imposta_valori(list(self.oggetti))
+        if scegli is not None:
+            self.filtro_oggetto = mf.nome_oggetto(scegli[0]) if self.filtro_oggetto is not None else None
+        if self.filtro_oggetto is not None and self.filtro_oggetto not in conta:
+            self.filtro_oggetto = None
+        self.t_oggetto.set(next(e for e, n in self.oggetti.items() if n == self.filtro_oggetto))
+        self._riempi_serie()
         n_dark = sum(1 for i in self.pose if i["dark"])
-        self.avvisa(f"archivio: {len(self.pose) - n_dark} pose in {len(self.gruppi)} serie, {n_dark} dark")
-        if self.gruppi:
-            k = 0
+        self.avvisa(f"archivio: {len(self.pose) - n_dark} pose in {len(self.gruppi)} serie di {len(conta)} oggetti, "
+                    f"{n_dark} dark")
+        visibili = list(self.etichette.values())
+        if visibili:
+            k = visibili[0]
             if scegli is not None:
-                k = next((j for j, g in enumerate(self.gruppi) if g[0]["file"] == scegli[0]["file"]), 0)
+                k = next((j for j, g in enumerate(self.gruppi) if g[0]["file"] == scegli[0]["file"]), k)
             self.seleziona(k)
         else:
             self.scelta = None
@@ -305,6 +322,30 @@ class Programma:
         self._richieste()
         self._aggiorna_suggerimento()
 
+    def _riempi_serie(self):
+        """La tendina «Serie» con le sole serie dell'oggetto scelto (tutte se «Tutti gli oggetti»)."""
+        self.etichette = {}
+        for k, g in enumerate(self.gruppi):
+            if self.filtro_oggetto is not None and mf.nome_oggetto(g[0]) != self.filtro_oggetto:
+                continue
+            if self.filtro_oggetto is None:
+                e = mf.etichetta_serie(g)
+            else:                                   # l'oggetto è già scritto sopra: data, telescopio, filtri, pose
+                sigle = {"red": "R", "green": "G", "blue": "B", "clear": "L"}
+                filtri = "".join(sorted({sigle.get(i["filtro"].lower(), "?") for i in g}, key=lambda c: "RGBL?".find(c)))
+                e = f"{g[0]['ut']:%d/%m/%Y %H:%M} {g[0]['telescopio']} {filtri}"[:34]
+            if e in self.etichette:                 # stessa etichetta (raro): si aggiunge l'ora
+                e = f"{e[:28]} {g[0]['ut']:%H%M}"
+            self.etichette[e] = k
+        self.t_serie.imposta_valori(list(self.etichette) or ["(nessuna serie)"])
+
+    def _scelta_oggetto(self, valore):
+        self.filtro_oggetto = self.oggetti.get(valore)
+        self._riempi_serie()
+        visibili = list(self.etichette.values())
+        if visibili:
+            self.seleziona(visibili[0])
+
     def _scelta_serie(self, valore):
         k = self.etichette.get(valore)
         if k is not None:
@@ -313,6 +354,10 @@ class Programma:
     def seleziona(self, k):
         if not 0 <= k < len(self.gruppi):
             return
+        if k not in self.etichette.values():        # serie di un altro oggetto: si cambia anche la tendina «Oggetto»
+            self.filtro_oggetto = mf.nome_oggetto(self.gruppi[k][0])
+            self.t_oggetto.set(next((e for e, n in self.oggetti.items() if n == self.filtro_oggetto), self.t_oggetto.get()))
+            self._riempi_serie()
         g = self.scelta = self.gruppi[k]
         etichetta = next((e for e, j in self.etichette.items() if j == k), "")
         self.t_serie.set(etichetta)
@@ -776,6 +821,16 @@ def autotest(scala=None):
     for k in range(len(p.gruppi)):
         p.seleziona(k)
         fc.aspetta(r, 0.3)
+    # 1.4: tendina «Oggetto»
+    voce_crab = next(e for e, n in p.oggetti.items() if n == "Crab Nebula")
+    p.t_oggetto.set(voce_crab)
+    p._scelta_oggetto(voce_crab)
+    fc.aspetta(r, 0.3)
+    serie_crab = [p.gruppi[k] for k in p.etichette.values()]
+    esiti.append(("tendina «Oggetto»: solo le serie della Crab", len(serie_crab) >= 2 and
+                  all(mf.nome_oggetto(g[0]) == "Crab Nebula" for g in serie_crab) and
+                  mf.nome_oggetto(p.scelta[0]) == "Crab Nebula", f"{len(p.oggetti) - 1} oggetti, {len(serie_crab)} serie: "
+                  + ", ".join(p.etichette)))
     k_crab = next(k for k, g in enumerate(p.gruppi) if mf.nome_oggetto(g[0]) == "Crab Nebula")
     p.seleziona(k_crab)
     p.somma(al_termine=lambda r: fatto.setdefault("s", r))

@@ -1,9 +1,16 @@
-LE MIE FOTO DEL CIELO 1.3 – © 2026 Edoardo Battistel (licenza BSD-3)
+LE MIE FOTO DEL CIELO 1.4 – © 2026 Edoardo Battistel (licenza BSD-3)
 =====================================================================
 
 Le immagini chieste ai telescopi robotici MicroObservatory (Harvard & Smithsonian, osservatorio
 Whipple in Arizona): quale bersaglio chiedere stanotte, archivio ordinato, calibrazione, allineamento,
 colore e coordinate vere con le stelle Gaia.
+
+NOVITÀ 1.4 (6/12/2026)
+  - Tendina «Oggetto» sopra a quella delle serie: «Tutti gli oggetti (n)» oppure un oggetto alla
+    volta, col nome italiano e quante serie ha (es. «Pleiadi (M 45) · 3»). La tendina «Serie» mostra
+    allora solo le serie di quell'oggetto (data, ora UT, telescopio, filtri).
+  - I nomi dell'elenco pubblico («Crab Nebula M1», «Spiral Galaxy M33», «Whirlpool Galaxy M-51»,
+    «Edge-on Galaxy NGC 891»…) vengono riconosciuti e mostrati col nome italiano.
 
 NOVITÀ 1.3 (6/12/2026)
   - Pose vuote (cielo coperto: meno di 20 stelle con segnale > 10 volte il rumore) escluse da sole;

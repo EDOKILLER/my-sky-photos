@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Le mie foto del cielo 1.3 – crea l'eseguibile per Ubuntu, lo prova e lo installa (menu + Scrivania)
+# Le mie foto del cielo 1.4 – crea l'eseguibile per Ubuntu, lo prova e lo installa (menu + Scrivania)
 # © 2026 Edoardo Battistel
 #
-# Uso:  cd ~/Claude/Astropy/programma_mie_foto/versione_1.3
+# Uso:  cd ~/Claude/Astropy/programma_mie_foto/versione_1.4
 #       bash crea_eseguibile_ubuntu.sh 2>&1 | tee ~/Claude/Astropy/mie_foto_compila.txt
 # Usa il venv ~/Claude/Astropy/venv_compila (PyInstaller), che vede numpy, scipy,
 # matplotlib e Pillow di sistema. Astropy non serve (i FITS si leggono e scrivono da soli).
