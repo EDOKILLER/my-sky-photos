@@ -33,10 +33,10 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-VERSIONE = "1.0"
+VERSIONE = "1.1"
 FIRMA = "© 2026 Edoardo Battistel"
 CREDITI = "Images: MicroObservatory, Center for Astrophysics | Harvard & Smithsonian"
-UA = "LeMieFoto/1.0 (personal hobby program; github.com/EDOKILLER)"
+UA = "LeMieFoto/1.1 (personal hobby program; github.com/EDOKILLER)"
 
 ARCHIVIO = Path.home() / "Scrivania" / "Astronomia" / "Mie_foto"
 CACHE = Path.home() / ".cache" / "mie_foto"

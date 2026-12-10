@@ -1,4 +1,4 @@
-=== AUTOTEST Le mie foto del cielo 1.0 – 06/12/2026 13:42:41
+=== AUTOTEST Le mie foto del cielo 1.1 – 06/12/2026 13:52:24
 Python 3.14.4, numpy 2.3.5, scipy 1.16.3, matplotlib 3.10.7+dfsg1, Pillow 12.1.1
 --- 1. Calcoli (senza rete e senza dati)
   OK   FITS scritto e riletto – 5760 byte
@@ -44,7 +44,7 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
    ·   RosetteNebul261206090038.FITS: spostamento +0.0, +0.0 px, 300 stelle in comune, scarto 0.00 px
    · astrometria: 195 stelle Gaia, scarto 0.56″, scala 5.19″/pixel, centro a 26′ dalle coordinate dell'intestazione
    · immagine: Rosette_Nebula_2026-12-06_Ben_colori.png (nord in alto, est a sinistra)
-   · fatto: 5 file in /tmp/mie_foto_autotest_qr9mrxlo/Mie_foto/Rosette_Nebula/2026-12-06/elaborate/0853UT_Ben
+   · fatto: 5 file in /tmp/mie_foto_autotest_0u4fvbuu/Mie_foto/Rosette_Nebula/2026-12-06/elaborate/0853UT_Ben
    · elaboro Crab Nebula: 4 pose del 05/12/2026 (Cecilia)
    ·   CrabNebula261205074000.FITS: Red, 148 stelle, FWHM 3.1 px, dark Dark-C-261205064000.FITS, 5 pixel caldi corretti
    ·   CrabNebula261205074300.FITS: Green, 135 stelle, FWHM 3.1 px, dark Dark-C-261205064000.FITS, 6 pixel caldi corretti
@@ -56,7 +56,7 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
    ·   CrabNebula261205074900.FITS: spostamento +0.0, +0.0 px, 156 stelle in comune, scarto 0.00 px
    · astrometria: 156 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 13′ dalle coordinate dell'intestazione
    · immagine: Crab_Nebula_2026-12-05_Cecilia_colori.png (nord in alto, est a sinistra)
-   · fatto: 5 file in /tmp/mie_foto_autotest_qr9mrxlo/Mie_foto/Crab_Nebula/2026-12-05/elaborate/0740UT_Cecilia
+   · fatto: 5 file in /tmp/mie_foto_autotest_0u4fvbuu/Mie_foto/Crab_Nebula/2026-12-05/elaborate/0740UT_Cecilia
    · elaborate 2 serie
    · archivio: 8 pose in 2 serie, 2 dark
    · aperto il modulo per Pleiadi (M 45): consiglio Multiple Filters (RGB), 30 s, Normal 1°
@@ -65,7 +65,7 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
   scala 100 %: finestra 2704×1456 pixel, riga 49 px, dpi grafici 250
   scala 150 %: finestra 2704×1456 pixel, riga 73 px, dpi grafici 372
   scala 200 %: finestra 2704×1456 pixel, riga 96 px, dpi grafici 490
-  1978 controlli della finestra, 0 problemi
+  2038 controlli della finestra, 0 problemi
 --- RIASSUNTO
   OK   calcoli  – 12/12
   OK   archivio vuoto letto
@@ -79,7 +79,8 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
   OK   foto disegnata
   OK   piano delle 7 notti  – 44 bersagli
   OK   modulo aperto per l'oggetto scelto  – https://mo-www.cfa.harvard.edu/cgi-bin/OWN/Settings.pl?id=MW3
+  OK   collegamento all'elenco pubblico
   OK   richiesta segnata
-  OK   finestra  – 1978 controlli, 0 problemi
+  OK   finestra  – 2038 controlli, 0 problemi
   OK   nessun errore nella finestra
-15/15 – AUTOTEST SUPERATO
+16/16 – AUTOTEST SUPERATO

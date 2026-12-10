@@ -1,9 +1,13 @@
-LE MIE FOTO DEL CIELO 1.0 – © 2026 Edoardo Battistel (licenza BSD-3)
+LE MIE FOTO DEL CIELO 1.1 – © 2026 Edoardo Battistel (licenza BSD-3)
 =====================================================================
 
 Le immagini chieste ai telescopi robotici MicroObservatory (Harvard & Smithsonian, osservatorio
 Whipple in Arizona): quale bersaglio chiedere stanotte, archivio ordinato, calibrazione, allineamento,
 colore e coordinate vere con le stelle Gaia.
+
+NOVITÀ 1.1 (6/12/2026)
+  Collegamenti cliccabili nella colonna a sinistra (e nella scheda «Note»): l'elenco pubblico delle
+  immagini recenti, dove si scaricano i FITS e i dark, e il modulo per chiedere una foto.
 
 FILE
   mie_foto.py               la finestra (libreria finestra_comune.py 1.1) e i comandi senza finestra

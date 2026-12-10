@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Le mie foto del cielo 1.0 – le immagini fatte apposta per me dai telescopi MicroObservatory
+Le mie foto del cielo 1.1 – le immagini fatte apposta per me dai telescopi MicroObservatory
 © 2026 Edoardo Battistel · licenza BSD-3
 
 Finestra costruita con la libreria comune finestra_comune.py 1.1.
@@ -115,6 +115,13 @@ class Programma:
         self.b_ferma = r4.pulsante("Ferma", self.ferma)
         col.aggiungi(r4)
         self.suggerimento = col.aggiungi(fc.Suggerimento(i))
+        # collegamenti cliccabili: dove scaricare i FITS (una riga ciascuno: niente Etichetta affiancate)
+        self.collegamenti = []
+        for testo, url in (("Scarica i FITS: elenco pubblico delle immagini (4 settimane, dark compresi)",
+                            mf.ELENCO_PUBBLICO),
+                           ("Chiedi una foto: modulo di MicroObservatory", mf.MODULO)):
+            c = col.aggiungi(self._collegamento(i, testo, url))
+            self.collegamenti.append(c)
         col.aggiungi(f.tendina_scala(i))
         # schede (nomi corti, regola 19)
         sc = self.schede = fc.Schede(destra)
@@ -184,6 +191,11 @@ class Programma:
         for titolo, testo in mf.NOTE_IT:
             note.aggiungi(fc.Etichetta(note.interno, titolo, style="Titolo.TLabel"), pady=(8, 2))
             note.aggiungi(fc.Etichetta(note.interno, testo), pady=(0, 6))
+        note.aggiungi(fc.Etichetta(note.interno, "Collegamenti", style="Titolo.TLabel"), pady=(8, 2))
+        for testo, url in (("Elenco pubblico delle immagini recenti (dove scaricare i FITS e i dark)", mf.ELENCO_PUBBLICO),
+                           ("Modulo per chiedere una foto", mf.MODULO),
+                           ("Programma Observing With NASA (MicroObservatory)", "https://mo-www.cfa.harvard.edu/OWN/")):
+            note.aggiungi(self._collegamento(note.interno, testo, url), pady=(0, 4))
         self.registro = fc.Registro(sc.aggiungi("Registro"))
         self.registro.pack(fill="both", expand=True)
         # barra in basso
@@ -193,6 +205,22 @@ class Programma:
         b.pulsante("Elenco dark", lambda: self.apri_indirizzo(mf.ELENCO_PUBBLICO))
         b.pulsante("Esci", f.chiudi)
         self._mostra_archivio()
+
+    def _collegamento(self, padre, testo, url):
+        """Etichetta blu sottolineata che apre l'indirizzo nel browser (va a capo come le altre)."""
+        e = self.fc.Etichetta(padre, testo, foreground="#1d4ed8", cursor="hand2")
+        try:
+            import tkinter.font as tkfont
+            base = tkfont.nametofont("TkDefaultFont", root=self.f.radice)
+            if not hasattr(self, "_car_link"):
+                self._car_link = tkfont.Font(root=self.f.radice, **{**base.actual(), "underline": 1})
+                self.f.al_cambio_scala(lambda s: self._car_link.configure(size=base.actual("size")))
+            e.configure(font=self._car_link)
+        except Exception:
+            pass
+        e.bind("<Button-1>", lambda ev: self.apri_indirizzo(url), add="+")
+        e.url = url
+        return e
 
     @staticmethod
     def _non_allargare(tabella):
@@ -657,6 +685,9 @@ def autotest(scala=None):
     p.richiesta_inviata()
     esiti.append(("modulo aperto per l'oggetto scelto", bool(p.aperti) and p.aperti[-1].endswith(f"id={primo}"),
                   p.aperti[-1] if p.aperti else ""))
+    p.collegamenti[0].event_generate("<Button-1>") if not hasattr(p.collegamenti[0], "opz") else p.apri_indirizzo(p.collegamenti[0].url)
+    fc.aspetta(r, 0.2)
+    esiti.append(("collegamento all'elenco pubblico", bool(p.aperti) and p.aperti[-1] == mf.ELENCO_PUBBLICO, ""))
     esiti.append(("richiesta segnata", len(mf.leggi_richieste(archivio)) == 1 and len(p.tab_ric.righe()) == 1, ""))
     print("--- 3. Controllo della finestra (libreria comune)")
     p.schede.select(p.schede.tabs()[0])
