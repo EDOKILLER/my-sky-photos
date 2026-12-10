@@ -1,4 +1,4 @@
-=== AUTOTEST Le mie foto del cielo 1.2 – 06/12/2026 19:51:29
+=== AUTOTEST Le mie foto del cielo 1.3 – 06/12/2026 20:07:55
 Python 3.14.4, numpy 2.3.5, scipy 1.16.3, matplotlib 3.10.7+dfsg1, Pillow 12.1.1
 --- 1. Calcoli (senza rete e senza dati)
   OK   FITS scritto e riletto – 5760 byte
@@ -19,25 +19,36 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
    · archivio: 0 pose in 0 serie, 0 dark
    · cerco i FITS di MicroObservatory in Scaricati…
    · importato CrabNebula261205074000.FITS → Crab_Nebula/2026-12-05/originali
-   · importato CrabNebula261205074300.FITS → Crab_Nebula/2026-12-05/originali
+   · importato CrabNebula261205074300(1).FITS → Crab_Nebula/2026-12-05/originali
    · importato CrabNebula261205074600.FITS → Crab_Nebula/2026-12-05/originali
    · importato CrabNebula261205074900.FITS → Crab_Nebula/2026-12-05/originali
    · importato CrabNebula261206073000.FITS → Crab_Nebula/2026-12-06/originali
    · importato CrabNebula261206073300.FITS → Crab_Nebula/2026-12-06/originali
    · importato CrabNebula261206073600.FITS → Crab_Nebula/2026-12-06/originali
    · importato CrabNebula261206073900.FITS → Crab_Nebula/2026-12-06/originali
+   · importato CrabNebula261207073000.FITS → Crab_Nebula/2026-12-07/originali
+   · importato CrabNebula261207073300.FITS → Crab_Nebula/2026-12-07/originali
+   · importato CrabNebula261207073600.FITS → Crab_Nebula/2026-12-07/originali
+   · importato CrabNebula261207073900.FITS → Crab_Nebula/2026-12-07/originali
    · importato Dark-B-261206070058.FITS → _dark/Ben
    · importato Dark-C-261205064000.FITS → _dark/Cecilia
    · importato Dark-C-261206063000.FITS → _dark/Cecilia
+   · importato Dark-C-261207063000.FITS → _dark/Cecilia
    · importato RosetteNebul261206085333.FITS → Rosette_Nebula/2026-12-06/originali
    · importato RosetteNebul261206085530.FITS → Rosette_Nebula/2026-12-06/originali
    · importato RosetteNebul261206085728.FITS → Rosette_Nebula/2026-12-06/originali
    · importato RosetteNebul261206090038.FITS → Rosette_Nebula/2026-12-06/originali
-   · Importati 15 file nuovi.
-   · archivio: 12 pose in 3 serie, 3 dark
+   · Importati 20 file nuovi, 1 c'erano già.
+   · archivio: 16 pose in 4 serie, 4 dark
    · cerco i FITS di MicroObservatory in Scaricati…
-   · Importati 0 file nuovi, 15 c'erano già.
-   · archivio: 12 pose in 3 serie, 3 dark
+   · Importati 0 file nuovi, 21 c'erano già.
+   · archivio: 16 pose in 4 serie, 4 dark
+   · elaboro Crab Nebula: 4 pose del 07/12/2026 (Cecilia)
+   ·   CrabNebula261207073000.FITS: Red, 0 stelle, FWHM nan px, dark Dark-C-261207063000.FITS, 0 pixel caldi corretti – POSA VUOTA (nuvole?): esclusa
+   ·   CrabNebula261207073300.FITS: Green, 0 stelle, FWHM nan px, dark Dark-C-261207063000.FITS, 0 pixel caldi corretti – POSA VUOTA (nuvole?): esclusa
+   ·   CrabNebula261207073600.FITS: Blue, 0 stelle, FWHM nan px, dark Dark-C-261207063000.FITS, 0 pixel caldi corretti – POSA VUOTA (nuvole?): esclusa
+   ·   CrabNebula261207073900.FITS: Clear, 0 stelle, FWHM nan px, dark Dark-C-261207063000.FITS, 0 pixel caldi corretti – POSA VUOTA (nuvole?): esclusa
+   · serie VUOTA: nessuna posa con almeno 20 stelle (cielo coperto?). Si può cancellare.
    · elaboro Rosette Nebula: 4 pose del 06/12/2026 (Ben)
    ·   RosetteNebul261206085333.FITS: Red, 300 stelle, FWHM 3.1 px, dark Dark-B-261206070058.FITS, 12 pixel caldi corretti
    ·   RosetteNebul261206085530.FITS: Green, 300 stelle, FWHM 2.6 px, dark Dark-B-261206070058.FITS, 15 pixel caldi corretti
@@ -49,7 +60,7 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
    ·   RosetteNebul261206090038.FITS: spostamento +0.0, +0.0 px, 300 stelle in comune, scarto 0.00 px
    · astrometria: 195 stelle Gaia, scarto 0.56″, scala 5.19″/pixel, centro a 26′ dalle coordinate dell'intestazione
    · immagine: Rosette_Nebula_2026-12-06_Ben_colori.png (nord in alto, est a sinistra)
-   · fatto: 5 file in /tmp/mie_foto_autotest_gasd8zc9/Mie_foto/Rosette_Nebula/2026-12-06/elaborate/0853UT_Ben
+   · fatto: 5 file in /tmp/mie_foto_autotest_w3mifg19/Mie_foto/Rosette_Nebula/2026-12-06/elaborate/0853UT_Ben
    · elaboro Crab Nebula: 4 pose del 06/12/2026 (Cecilia)
    ·   CrabNebula261206073000.FITS: Red, 155 stelle, FWHM 3.1 px, dark Dark-C-261206063000.FITS, 6 pixel caldi corretti
    ·   CrabNebula261206073300.FITS: Green, 138 stelle, FWHM 3.1 px, dark Dark-C-261206063000.FITS, 3 pixel caldi corretti
@@ -61,39 +72,44 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
    ·   CrabNebula261206073900.FITS: spostamento +0.0, +0.0 px, 153 stelle in comune, scarto 0.00 px
    · astrometria: 152 stelle Gaia, scarto 0.96″, scala 5.19″/pixel, centro a 12′ dalle coordinate dell'intestazione
    · immagine: Crab_Nebula_2026-12-06_Cecilia_colori.png (nord in alto, est a sinistra)
-   · fatto: 5 file in /tmp/mie_foto_autotest_gasd8zc9/Mie_foto/Crab_Nebula/2026-12-06/elaborate/0730UT_Cecilia
+   · fatto: 5 file in /tmp/mie_foto_autotest_w3mifg19/Mie_foto/Crab_Nebula/2026-12-06/elaborate/0730UT_Cecilia
    · elaboro Crab Nebula: 4 pose del 05/12/2026 (Cecilia)
    ·   CrabNebula261205074000.FITS: Red, 148 stelle, FWHM 3.1 px, dark Dark-C-261205064000.FITS, 5 pixel caldi corretti
-   ·   CrabNebula261205074300.FITS: Green, 135 stelle, FWHM 3.1 px, dark Dark-C-261205064000.FITS, 6 pixel caldi corretti
+   ·   CrabNebula261205074300(1).FITS: Green, 135 stelle, FWHM 3.1 px, dark Dark-C-261205064000.FITS, 6 pixel caldi corretti
    ·   CrabNebula261205074600.FITS: Blue, 128 stelle, FWHM 3.2 px, dark Dark-C-261205064000.FITS, 1 pixel caldi corretti
    ·   CrabNebula261205074900.FITS: Clear, 156 stelle, FWHM 3.1 px, dark Dark-C-261205064000.FITS, 4 pixel caldi corretti
    ·   CrabNebula261205074000.FITS: spostamento -2.5, +36.5 px, 131 stelle in comune, scarto 0.29 px
-   ·   CrabNebula261205074300.FITS: spostamento -1.2, -5.3 px, 131 stelle in comune, scarto 0.25 px
+   ·   CrabNebula261205074300(1).FITS: spostamento -1.2, -5.3 px, 131 stelle in comune, scarto 0.25 px
    ·   CrabNebula261205074600.FITS: spostamento -1.1, +2.3 px, 127 stelle in comune, scarto 0.18 px
    ·   CrabNebula261205074900.FITS: spostamento +0.0, +0.0 px, 156 stelle in comune, scarto 0.00 px
    · astrometria: 156 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 13′ dalle coordinate dell'intestazione
    · immagine: Crab_Nebula_2026-12-05_Cecilia_colori.png (nord in alto, est a sinistra)
-   · fatto: 5 file in /tmp/mie_foto_autotest_gasd8zc9/Mie_foto/Crab_Nebula/2026-12-05/elaborate/0740UT_Cecilia
-   · elaborate 3 serie
-   · archivio: 12 pose in 3 serie, 3 dark
-   · sommo 2 notti di Crab Nebula…
+   · fatto: 5 file in /tmp/mie_foto_autotest_w3mifg19/Mie_foto/Crab_Nebula/2026-12-05/elaborate/0740UT_Cecilia
+   · elaborate 4 serie
+   · archivio: 16 pose in 4 serie, 4 dark
+   · sommo 3 notti di Crab Nebula…
+   ·   notte del 07/12: serie vuota (cielo coperto?) – esclusa
    ·   notte del 05/12 (Cecilia): spostamento +0.0, +0.0 px, 156 stelle in comune, luminosità ×1.00
    ·   notte del 06/12 (Cecilia): spostamento +14.0, -9.0 px, 147 stelle in comune, luminosità ×1.00
    · immagine: Crab_Nebula_20261205-20261206_2notti_colori.png (nord in alto, est a sinistra)
    · somma di 2 notti: rumore più basso di red 1.39×, green 1.42×, blue 1.41×, clear 1.43× rispetto a una notte – 5 file in Crab_Nebula/somme/2026-12-05_2026-12-06_2notti
    · somma di 2 notti di Crab Nebula pronta
+   · serie Crab Nebula del 07/12/2026 tolta: 5 elementi cancellati
+   · archivio: 12 pose in 3 serie, 4 dark
    · aperto il modulo per Pleiadi (M 45): consiglio Multiple Filters (RGB), 30 s, Normal 1°
    · segnata la richiesta per Pleiadi (M 45)
 --- 3. Controllo della finestra (libreria comune)
   scala 100 %: finestra 2704×1456 pixel, riga 49 px, dpi grafici 250
   scala 150 %: finestra 2704×1456 pixel, riga 73 px, dpi grafici 372
   scala 200 %: finestra 2704×1456 pixel, riga 96 px, dpi grafici 490
-  2143 controlli della finestra, 0 problemi
+  2323 controlli della finestra, 0 problemi
 --- RIASSUNTO
   OK   calcoli  – 12/12
   OK   archivio vuoto letto
-  OK   importazione  – 15/15 file, 3 serie
+  OK   doppione «(1)» riconosciuto  – 1 già presenti
+  OK   importazione  – 20/20 file, 4 serie
   OK   seconda importazione: niente doppioni
+  OK   serie vuota riconosciuta (cielo coperto)  – 1 vuote
   OK   elaborazione di tutte le serie  – 3 serie
   OK   serie Rosette Nebula 2026-12-06  – 4 FITS + colori, WCS 195 stelle, scarto 0.6″
   OK   serie Crab Nebula 2026-12-06  – 4 FITS + colori, WCS 152 stelle, scarto 1.0″
@@ -102,13 +118,14 @@ astrometria: 154 stelle Gaia, scarto 0.92″, scala 5.19″/pixel, centro a 26�
   OK   serie Crab Nebula 2026-12-05  – 4 FITS + colori, WCS 156 stelle, scarto 0.9″
   OK   WCS della serie finta
   OK   WCS scritto nel FITS
-  OK   somma di 2 notti  – rumore più basso di 1.39× (atteso ~1,4×)
+  OK   somma di 2 notti (la vuota esclusa)  – rumore più basso di 1.39× (atteso ~1,4×)
+  OK   cancella la serie  – 5 elementi tolti, 3 serie rimaste
   OK   foto disegnata
   OK   piano delle 7 notti  – 44 bersagli
   OK   modulo aperto per l'oggetto scelto  – https://mo-www.cfa.harvard.edu/cgi-bin/OWN/Settings.pl?id=MW3
   OK   collegamento all'elenco pubblico
   OK   collegamento ai dark  – https://waps.cfa.harvard.edu/microobservatory/MOImageDirectory/ImageDirectory.php?SortBy=Date&SortPos=DESC&SearchFor=Darks&Type=Object&SortRange=30
   OK   richiesta segnata
-  OK   finestra  – 2143 controlli, 0 problemi
+  OK   finestra  – 2323 controlli, 0 problemi
   OK   nessun errore nella finestra
-21/21 – AUTOTEST SUPERATO
+24/24 – AUTOTEST SUPERATO

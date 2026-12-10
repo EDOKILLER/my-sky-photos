@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Le mie foto del cielo 1.2 – le immagini fatte apposta per me dai telescopi MicroObservatory
+Le mie foto del cielo 1.3 – le immagini fatte apposta per me dai telescopi MicroObservatory
 © 2026 Edoardo Battistel · licenza BSD-3
 
 Finestra costruita con la libreria comune finestra_comune.py 1.1.
@@ -30,7 +30,7 @@ import motore_foto as mf
 
 VERSIONE = mf.VERSIONE
 NOME = "Le mie foto del cielo"
-BASE = dict(archivio=str(mf.ARCHIVIO), sorgente=str(mf.SCARICATI), dark=True, astrometria=True)
+BASE = dict(archivio=str(mf.ARCHIVIO), sorgente=str(mf.SCARICATI), dark=True, astrometria=True, contrasto="normale")
 PROVE_VERE = Path.home() / "Claude" / "Astropy" / "prove_mie_foto"
 
 
@@ -107,6 +107,12 @@ class Programma:
         self.s_astro = col.aggiungi(fc.Spunta(i, "Coordinate vere con le stelle Gaia (serve la rete la prima volta)",
                                               tk.BooleanVar(f.radice, value=bool(self.imp.get("astrometria", True))),
                                               comando=lambda: self.imp.imposta("astrometria", self.s_astro.get())))
+        contrasti = list(mf.CONTRASTI)
+        c0 = self.imp.get("contrasto", "normale")
+        self.t_contrasto = col.aggiungi(fc.RigaTendina(i, "Contrasto dell'immagine", contrasti,
+                                                       tk.StringVar(f.radice, value=c0 if c0 in contrasti else contrasti[0]),
+                                                       larga=True,
+                                                       comando=lambda v: self.imp.imposta("contrasto", v)))
         r3 = fc.RigaPulsanti(i)
         self.b_elabora = r3.pulsante("Elabora la serie", self.elabora, grande=True)
         col.aggiungi(r3)
@@ -117,6 +123,9 @@ class Programma:
         r5 = fc.RigaPulsanti(i)
         self.b_somma = r5.pulsante("Somma le notti", self.somma)
         col.aggiungi(r5)
+        r6 = fc.RigaPulsanti(i)               # riga a sé: al 200 % due pulsanti lunghi allargherebbero la colonna
+        self.b_cancella = r6.pulsante("Cancella la serie…", self.cancella)
+        col.aggiungi(r6)
         self.suggerimento = col.aggiungi(fc.Suggerimento(i))
         # collegamenti cliccabili: dove scaricare i FITS (una riga ciascuno: niente Etichetta affiancate)
         self.collegamenti = []
@@ -333,13 +342,19 @@ class Programma:
         if riassunto:
             for p in riassunto["pose"]:
                 sp = p.get("spostamento")
-                spt = f"{sp[0]:+.1f} / {sp[1]:+.1f} px".replace(".", ",") if sp else "esclusa"
+                spt = f"{sp[0]:+.1f} / {sp[1]:+.1f} px".replace(".", ",") if sp else (
+                    "vuota" if p.get("vuota") else "esclusa")
                 fw = p.get("fwhm")
                 self.tab_pose.inserisci([p["file"], p["filtro"], p["ut"], f"{p['posa']:.0f} s",
                                          (p.get("dark") or "–").replace(".FITS", ""), p.get("stelle", "–"),
                                          f"{fw:.1f} px".replace(".", ",") if fw == fw and fw is not None else "–", spt])
             w = riassunto.get("wcs")
             testo = f"Elaborata il {riassunto.get('quando', '')}. "
+            if riassunto.get("vuota"):
+                testo = (f"SERIE VUOTA: nessuna posa ha almeno {mf.MIN_STELLE} stelle sicure (cielo coperto o cupola chiusa). "
+                         "Non serve a niente: puoi toglierla con «Cancella la serie…». ")
+            elif riassunto.get("vuote"):
+                testo += f"{riassunto['vuote']} pose vuote escluse. "
             if riassunto.get("somma"):
                 r1, rn = riassunto.get("rumore_una_notte", {}), riassunto.get("rumore", {})
                 meglio = ", ".join(f"{f} {r1[f] / max(rn[f], 1e-9):.2f}×".replace(".", ",") for f in rn if f in r1)
@@ -420,6 +435,7 @@ class Programma:
             return
         archivio, rete = self.archivio, self.rete
         dark, astro = self.s_dark.get(), self.s_astro.get()
+        contrasto = self.t_contrasto.get()
 
         def lavoro(avvisa, fermo):
             fatti = []
@@ -427,7 +443,7 @@ class Programma:
                 if fermo.is_set():
                     break
                 fatti.append(mf.elabora_serie(g, archivio, avvisa, rete=rete, usa_dark=dark, astrometria=astro,
-                                              fermo=fermo))
+                                              fermo=fermo, contrasto=contrasto))
             return fatti
 
         def fine(fatti):
@@ -440,8 +456,42 @@ class Programma:
                                              al_errore=lambda t: self._errore("Elaborazione non riuscita", t),
                                              al_messaggio=self.avvisa,
                                              pulsanti=[self.b_elabora, self.b_nuove, self.b_importa, self.b_importa_da,
-                                                       self.b_somma])
+                                                       self.b_somma, self.b_cancella])
         self.schede.select(self.schede.tabs()[-1])           # si vede il registro mentre lavora
+
+    # ------------------------------------------------------------------ cancellazione (1.3)
+    def cancella(self, conferma=None, al_termine=None):
+        """Toglie dall'archivio la serie scelta (pose originali + immagini elaborate), dopo una domanda.
+        I dark restano (servono ad altre serie); le somme di più notti restano. Va nel cestino se si può."""
+        if self.scelta is None:
+            self.f.messaggio("Cancella la serie", "Non c'è nessuna serie da cancellare.")
+            return
+        if self.occupato():
+            return
+        g = self.scelta
+        originali, elaborate = mf.file_della_serie(g, self.archivio)
+        nome = mf.nome_oggetto(g[0])
+        testo = (f"Tolgo dall'archivio la serie {nome} del {g[0]['ut']:%d/%m/%Y} ({g[0]['telescopio']}):\n\n"
+                 f"  • {len(originali)} pose originali (" + ", ".join(p.name for p in originali[:6])
+                 + (", …" if len(originali) > 6 else "") + ")\n"
+                 + (f"  • la cartella delle immagini elaborate ({elaborate.name})\n" if elaborate else "")
+                 + "\nI dark e le somme di più notti restano. I file vanno nel Cestino di Ubuntu (se non si può, "
+                   "vengono cancellati). Continuo?")
+        ok = conferma if conferma is not None else self.f.domanda("Cancella la serie", testo, si="Cancella",
+                                                                   no="Annulla", predefinito_si=False)
+        if not ok:
+            self.avvisa("cancellazione annullata")
+            return
+        archivio, cestino = self.archivio, not self.autotest
+
+        def fine(n):
+            self.carica()
+            if al_termine:
+                al_termine(n)
+        self.lavoro_elabora = self.fc.Lavoro(
+            self.f, lambda avvisa, fermo: mf.cancella_serie(g, archivio, avvisa, cestino=cestino), al_termine=fine,
+            al_errore=lambda t: self._errore("Cancellazione non riuscita", t), al_messaggio=self.avvisa,
+            pulsanti=[self.b_elabora, self.b_nuove, self.b_importa, self.b_importa_da, self.b_somma, self.b_cancella])
 
     # ------------------------------------------------------------------ somma di più notti (1.2)
     def somma(self, al_termine=None):
@@ -458,6 +508,7 @@ class Programma:
             return
         archivio, rete = self.archivio, self.rete
         dark, astro = self.s_dark.get(), self.s_astro.get()
+        contrasto = self.t_contrasto.get()
         self.avvisa(f"sommo {len(gruppi)} notti di {nome}…")
 
         def fine(r):
@@ -468,9 +519,10 @@ class Programma:
                 al_termine(r)
         self.lavoro_elabora = self.fc.Lavoro(
             self.f, lambda avvisa, fermo: mf.somma_notti(gruppi, archivio, avvisa, rete=rete, usa_dark=dark,
-                                                         astrometria=astro, fermo=fermo),
+                                                         astrometria=astro, fermo=fermo, contrasto=contrasto),
             al_termine=fine, al_errore=lambda t: self._errore("Somma non riuscita", t), al_messaggio=self.avvisa,
-            pulsanti=[self.b_elabora, self.b_nuove, self.b_importa, self.b_importa_da, self.b_somma])
+            pulsanti=[self.b_elabora, self.b_nuove, self.b_importa, self.b_importa_da, self.b_somma,
+                     self.b_cancella])
         self.schede.select(self.schede.tabs()[-1])
 
     def ferma(self):
@@ -559,6 +611,8 @@ class Programma:
         testo = ""
         if not self.gruppi:
             testo = "Archivio vuoto: nella scheda «Piano» scegli un oggetto, apri il modulo e invia la richiesta."
+        elif self.riassunto and self.riassunto.get("vuota"):
+            testo = "Serie vuota (cielo coperto?): «Cancella la serie…» la toglie dall'archivio."
         elif self.scelta is not None and not mf.serie_elaborata(self.scelta, self.archivio):
             testo = "Questa serie non è ancora elaborata: premi «Elabora la serie»."
         elif self.scelta is not None and not any(i["dark"] for i in self.pose):
@@ -659,6 +713,10 @@ def autotest(scala=None):
     mf.crea_serie_finta(scaricati)
     mf.crea_serie_finta(scaricati, quando=dt.datetime(2026, 12, 6, 7, 30, tzinfo=dt.timezone.utc),
                         puntamento=(14.0, -9.0), seme=30)                 # seconda notte (1.2: somma delle notti)
+    mf.crea_serie_finta(scaricati, quando=dt.datetime(2026, 12, 7, 7, 30, tzinfo=dt.timezone.utc),
+                        seme=40, vuota=True)                              # terza notte: cielo coperto (1.3)
+    doppione = sorted(scaricati.glob("CrabNebula2612050743*.FITS"))[0]
+    shutil.copy2(doppione, doppione.with_name(doppione.stem + "(1).FITS"))  # scaricato due volte (1.3)
     veri = sorted(PROVE_VERE.glob("*.FITS")) if PROVE_VERE.is_dir() else []
     for p in veri:
         shutil.copy2(p, scaricati / p.name)
@@ -687,7 +745,8 @@ def autotest(scala=None):
     p.importa([str(scaricati)], al_termine=lambda e: fatto.setdefault("i", e))
     attendi(lambda: "i" in fatto and not p.lavoro_carica.attivo, 60, "importazione")
     e = fatto.get("i", {"nuovi": [], "gia": [], "scartati": []})
-    attesi = 10 + len(veri)
+    attesi = 15 + len(veri)
+    esiti.append(("doppione «(1)» riconosciuto", len(e["gia"]) == 1, f"{len(e['gia'])} già presenti"))
     esiti.append(("importazione", len(e["nuovi"]) == attesi and not e["scartati"],
                   f"{len(e['nuovi'])}/{attesi} file, {len(p.gruppi)} serie"))
     p.importa([str(scaricati)], al_termine=lambda e: fatto.setdefault("i2", e))
@@ -695,8 +754,11 @@ def autotest(scala=None):
     esiti.append(("seconda importazione: niente doppioni", len(fatto.get("i2", {}).get("nuovi", [1])) == 0, ""))
     p.elabora_nuove(al_termine=lambda f: fatto.setdefault("e", f))
     attendi(lambda: "e" in fatto and not p.lavoro_carica.attivo, 300, "elaborazione")
-    elaborate = fatto.get("e") or []
-    esiti.append(("elaborazione di tutte le serie", len(elaborate) == len(p.gruppi) and len(elaborate) >= 1,
+    elaborate = [x for x in (fatto.get("e") or []) if not x.get("vuota")]
+    vuote = [x for x in (fatto.get("e") or []) if x.get("vuota")]
+    esiti.append(("serie vuota riconosciuta (cielo coperto)", len(vuote) == 1 and not vuote[0]["file"],
+                  f"{len(vuote)} vuote"))
+    esiti.append(("elaborazione di tutte le serie", len(elaborate) + len(vuote) == len(p.gruppi) and len(elaborate) >= 1,
                   f"{len(elaborate)} serie"))
     for ri in elaborate:
         png = [x for x in ri["file"] if x.endswith(".png")]
@@ -721,12 +783,25 @@ def autotest(scala=None):
     rs = fatto.get("s")
     if rs:
         guadagno = min(rs["rumore_una_notte"][f] / max(rs["rumore"][f], 1e-9) for f in rs["rumore"])
-        esiti.append(("somma di 2 notti", rs["notti"] == 2 and len([x for x in rs["file"] if x.endswith(".fits")]) == 4
+        esiti.append(("somma di 2 notti (la vuota esclusa)", rs["notti"] == 2 and len([x for x in rs["file"] if x.endswith(".fits")]) == 4
                       and any(x.endswith(".png") for x in rs["file"]) and guadagno > 1.15,
                       f"rumore più basso di {guadagno:.2f}× (atteso ~1,4×)"))
     else:
         esiti.append(("somma di 2 notti", False, "nessun risultato"))
     fc.aspetta(r, 0.6)
+    # 1.3: cancellazione della serie vuota
+    k_vuota = next((k for k, g in enumerate(p.gruppi) if g[0]["ut"].day == 7), None)
+    if k_vuota is not None:
+        p.seleziona(k_vuota)
+        prima = len(p.gruppi)
+        file_vuota = [Path(i["file"]) for i in p.gruppi[k_vuota]]
+        p.cancella(conferma=True, al_termine=lambda n: fatto.setdefault("c", n))
+        attendi(lambda: "c" in fatto and not p.lavoro_carica.attivo, 60, "cancellazione")
+        esiti.append(("cancella la serie", len(p.gruppi) == prima - 1 and not any(f.exists() for f in file_vuota)
+                      and (archivio / "_dark").exists(), f"{fatto.get('c')} elementi tolti, {len(p.gruppi)} serie rimaste"))
+    else:
+        esiti.append(("cancella la serie", False, "serie vuota non trovata"))
+    fc.aspetta(r, 0.8)
     esiti.append(("foto disegnata", p.g_foto.disegnato_a is not None or not p.g_foto.visibile(), ""))
     # piano: tutte le notti, scelta di un oggetto, modulo e richiesta
     for e_notte, _ in notti():
